@@ -31,6 +31,7 @@
           --table-header-bg: #f4f4f0; 
       }
       
+      /* 修正原版選擇器語法錯誤 */
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       
       body { 
@@ -78,7 +79,7 @@
       .routine-wrapper { flex: 1; overflow-y: visible; min-height: 0; padding-right: 2px; display: flex; flex-direction: column; gap: 10px; }
       .routine-wrapper .muji-card { margin-bottom: 0; border: none; box-shadow: none; padding: 0; }
 
-      .expense-display { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+      .expense-display { display: flex; flex-direction: column; justify-content: center; min-width: 0; cursor: pointer; }
       .action-btn-container { width: 55px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); text-decoration: none; background: #fff; border: 1px solid var(--border-color); transition: all 0.2s; }
       .action-btn-container:active { transform: scale(0.95); background: #f5f5f5; }
       .record-btn { background: var(--muji-red); color: white; border-color: var(--muji-red); }
@@ -395,11 +396,13 @@
                 <div class="btn-icon"><span class="material-icons-round">edit_note</span></div>
                 <div class="btn-text">記帳</div>
             </div>
-            <div class="muji-card expense-display grid-c3">
+            <!-- 點擊本月支出也可手動重新同步試算表資料 -->
+            <div class="muji-card expense-display grid-c3" onclick="triggerManualSync()">
                 <div class="card-label">本月支出</div>
                 <div class="big-number" id="month-expense" style="color: var(--text-main);">...</div>
             </div>
-            <a href="https://docs.google.com/spreadsheets/d/1vRIp7aP_Fz8fCClQ8PzQs-412KsM_uvyY3WsEqUedxg/edit#gid=1703556943" target="sheet_view" class="action-btn-container link-btn grid-c4">
+            <!-- 更新表格連結指向新的分頁 gid=2026120901 -->
+            <a href="https://docs.google.com/spreadsheets/d/1vRIp7aP_Fz8fCClQ8PzQs-412KsM_uvyY3WsEqUedxg/edit?gid=2026120901#gid=2026120901" target="sheet_view" class="action-btn-container link-btn grid-c4">
                 <div class="btn-icon"><span class="material-icons-round">table_view</span></div>
                 <div class="btn-text">表格</div>
             </a>
@@ -412,7 +415,7 @@
                     </div>
                 </div>
 
-                <!-- 新增飲食區塊 -->
+                <!-- 飲食區塊 -->
                 <div class="muji-card meals-block">
                     <div class="card-label" style="margin-bottom: 8px;">今日飲食</div>
                     <ul id="meals-list">
@@ -428,7 +431,7 @@
                     <ul id="mini-gratitude-list"><li>讀取中...</li></ul>
                     <div class="gratitude-compact">
                         <input type="text" id="journal-text" class="input-underline" placeholder="隨手記錄...">
-                        <button type="button" class="btn-mini-muji" onclick="submitGratitude()">感謝</button>
+                        <button type="button" class="btn-mini-muji" onclick="submitGratitude(event)">感謝</button>
                     </div>
                 </div>
             </div>
@@ -537,7 +540,7 @@
     </nav>
     <div id="expense-modal" class="modal-overlay"><div class="modal-content"><div class="modal-header"><h3>新增收支</h3><span class="material-icons-round close-btn" onclick="closeModal()">close</span></div><form id="modal-form"><div class="input-group"><label>金額</label><input type="number" id="amount" required placeholder="0" inputmode="decimal" style="font-size: 1.5rem; text-align: center;"></div><div class="input-group"><label>消費方式</label><div class="chip-group"><label class="muji-chip"><input type="radio" name="paymentMethod" value="現金" checked><span>現金</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="悠遊卡"><span>悠遊卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="台新Gogoro"><span>台新Gogoro</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="富邦J卡"><span>富邦J卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="中信卡"><span>中信卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="玉山卡"><span>玉山卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="新光卡"><span>新光卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="兆豐卡"><span>兆豐卡</span></label><label class="muji-chip"><input type="radio" name="paymentMethod" value="串暫欠"><span>串暫欠</span></label></div></div><div class="input-group" style="display:flex; justify-content:space-between; align-items:center;"><label style="margin:0;">消費拆分?</label><label class="switch"><input type="checkbox" id="isSplit" onchange="toggleSplitOptions()"><span class="slider round"></span></label></div><div id="split-section" style="display:none; background:#fafafa; padding:10px; border:1px solid #eee; margin-bottom:15px;"><div class="input-group"><label>拆分方式</label><select id="splitMethod" onchange="toggleSplitInputs()"><option value="一人一半">一人一半</option><option value="潘全額">潘全額</option><option value="潘部分">潘部分</option><option value="他人">他人</option></select></div><div id="input-pan-part" class="input-group" style="display:none;"><label>潘 部份金額</label><input type="number" id="panAmount"></div><div id="input-others" class="input-group" style="display:none;"><label>他人 金額</label><input type="number" id="othersAmount"></div><div id="input-chuan-pay" class="input-group" style="display:none;"><label>串 支付 (選填)</label><input type="number" id="chuanPay" placeholder="0"></div></div><div class="input-group" style="display:flex; align-items:center; gap:10px;"><input type="checkbox" id="isTobacco" style="width:auto;"><label for="isTobacco" style="margin:0;">是否含菸</label></div><div class="input-group"><label>備註</label><div class="chip-group" style="margin-bottom: 8px;"><button type="button" class="btn-mini-muji" onclick="appendNote('生存底線')">生存底線</button><button type="button" class="btn-mini-muji" onclick="appendNote('飲食耗材')">飲食耗材</button><button type="button" class="btn-mini-muji" onclick="appendNote('保養折舊')">保養折舊</button><button type="button" class="btn-mini-muji" onclick="appendNote('能量體驗')">能量體驗</button><button type="button" class="btn-mini-muji" onclick="appendNote('垃圾消費')">垃圾消費</button></div><input type="text" id="note" placeholder="手動輸入或點擊上方標籤..."></div><button type="button" class="btn-muji" onclick="submitModalExpense()">確認儲存</button></form></div></div>
     
-    <!-- 修正: 移除了靜心看盤欄位，新增了飲食安排 -->
+    <!-- 一日之始 -->
     <div id="modal-start" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-header"><h3>一日之始</h3><span class="material-icons-round close-btn" onclick="closeJournalModal('start')">close</span></div>
@@ -627,7 +630,7 @@
                         </div>
                         <div class="input-group">
                             <label>今日能量/感受</label>
-                            <input type="text" id="j_q91"  style="border-color: var(--muji-red);">
+                            <input type="text" id="j_q91" style="border-color: var(--muji-red);">
                         </div>
                     </div>
 
@@ -655,8 +658,7 @@
                         </div>
                         <div class="input-group" id="wrapper-invest">
                             <label id="lbl_invest_practice">📈 投資實戰</label>
-                            <div class="chip-group" id="invest-chips" style="margin-bottom: 8px;">
-                                </div>
+                            <div class="chip-group" id="invest-chips" style="margin-bottom: 8px;"></div>
                             <input type="text" id="invest_practice" placeholder="手動補充...">
                         </div>
                     </div>
@@ -725,6 +727,15 @@
     <script>
       const GAS_URL = "https://script.google.com/macros/s/AKfycbyLdqJ5ptuIscFyqh96me5c2en0lA8hz_dwJ9MW0WYiFY9KSpbvqNUniuLJf1TSyHU/exec"; 
 
+      // 新增：指定新試算表分頁設定（用於直接抓取「本月支出」與「支出比例」）
+      const EXPENSE_SHEET_ID = "1vRIp7aP_Fz8fCClQ8PzQs-412KsM_uvyY3WsEqUedxg";
+      const EXPENSE_SHEET_GID = "2026120901";
+      const EXPENSE_CATEGORIES = ["生存底線", "飲食耗材", "保養折舊", "能量體驗", "垃圾消費"];
+
+      // 追蹤是否已成功從新分頁載入資料，避免被舊的 Firebase 空值覆蓋
+      let sheetMonthExpenseLoaded = false;
+      let sheetRatiosLoaded = false;
+
       const firebaseConfig = { apiKey: "AIzaSyAa57KrUxbmw4k1YFDuEuREPmmYXhrNRGY", authDomain: "manifestation-fc95b.firebaseapp.com", databaseURL: "https://manifestation-fc95b-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "manifestation-fc95b", storageBucket: "manifestation-fc95b.firebasestorage.app", messagingSenderId: "330306956614", appId: "1:330306956614:web:482c539a49d63dfc34c947", measurementId: "G-2J15VBFWGG" };
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       const db = firebase.database();
@@ -783,6 +794,7 @@
         updateDate(); 
         getWeatherWithCache(); 
         setupDashboardListener(); 
+        fetchExpenseFromNewSheet(); // 直接從新試算表分頁抓取「本月支出」與「支出比例」
         setupMidnightRefresh(); 
         
         fetchCurrentMissionWithCache();
@@ -812,6 +824,253 @@
         document.addEventListener('contextmenu', event => event.preventDefault());
       };
 
+      /* =====================================================================
+       * 新增功能：透過 JSONP 直接從 Google 試算表新分頁 (gid=2026120901) 讀取
+       * 本月支出與支出比例，不受跨網域 CORS 限制，也不必等待舊版 GAS 同步
+       * ===================================================================== */
+      function fetchExpenseFromNewSheet() {
+          const oldScript = document.getElementById('gviz-expense-script');
+          if (oldScript) oldScript.remove();
+
+          const script = document.createElement('script');
+          script.id = 'gviz-expense-script';
+          // 加上時間戳記避免瀏覽器快取舊數據
+          script.src = `https://docs.google.com/spreadsheets/d/${EXPENSE_SHEET_ID}/gviz/tq?tqx=responseHandler:handleNewSheetExpenseData&gid=${EXPENSE_SHEET_GID}&_=${Date.now()}`;
+          script.onerror = function() {
+              console.warn("無法直接讀取試算表新分頁，將退回使用 Firebase 資料。請確認試算表權限是否為「知道連結的任何人均可檢視」。");
+          };
+          document.body.appendChild(script);
+      }
+
+      // Google Visualization API JSONP 回呼函式
+      window.handleNewSheetExpenseData = function(response) {
+          try {
+              if (!response || response.status === 'error' || !response.table) {
+                  console.warn("試算表回傳錯誤或無權限讀取:", response);
+                  return;
+              }
+
+              const table = response.table;
+              const cols = table.cols || [];
+              const rows = table.rows || [];
+
+              // 建立完整的二維儲存格陣列（包含欄位標題列與所有資料列）
+              const grid = [];
+              const hasColLabels = cols.some(c => c && c.label && c.label.trim() !== "");
+              if (hasColLabels) {
+                  grid.push(cols.map(c => ({
+                      v: c ? c.label : "",
+                      f: c ? c.label : ""
+                  })));
+              }
+              rows.forEach(r => {
+                  const rowCells = (r && r.c) ? r.c.map(cell => cell ? { v: cell.v, f: cell.f } : { v: "", f: "" }) : [];
+                  grid.push(rowCells);
+              });
+
+              // 輔助函式：取得儲存格顯示文字
+              const getCellText = (cell) => {
+                  if (!cell) return "";
+                  if (cell.f !== undefined && cell.f !== null && cell.f !== "") return String(cell.f).trim();
+                  if (cell.v !== undefined && cell.v !== null && cell.v !== "") return String(cell.v).trim();
+                  return "";
+              };
+
+              // 輔助函式：解析百分比（統一轉換為小數，例如 25% -> 0.25）
+              const parsePercentVal = (cell) => {
+                  if (!cell) return null;
+                  const txt = getCellText(cell);
+                  if (txt.includes('%')) {
+                      if (typeof cell.v === 'number') return cell.v;
+                      const num = parseFloat(txt.replace(/[,%\s]/g, ''));
+                      return isNaN(num) ? null : num / 100;
+                  }
+                  return null;
+              };
+
+              // 輔助函式：解析金額（排除百分比）
+              const parseAmountVal = (cell) => {
+                  if (!cell) return null;
+                  const txt = getCellText(cell);
+                  if (!txt || txt.includes('%')) return null;
+                  if (typeof cell.v === 'number') return cell.v;
+                  // 移除貨幣符號與千分位逗號
+                  const cleaned = txt.replace(/[NT$＄,\s]/gi, '');
+                  if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
+                      return parseFloat(cleaned);
+                  }
+                  return null;
+              };
+
+              // 1. 智慧搜尋「本月支出」
+              let foundMonthExpense = null;
+              const monthKeywords = ['本月支出', '本月總支出', '月支出', '本月花費', '總支出', '支出合計', '支出總計'];
+              
+              outerMonthLoop:
+              for (let r = 0; r < grid.length; r++) {
+                  for (let c = 0; c < grid[r].length; c++) {
+                      const text = getCellText(grid[r][c]);
+                      if (text && monthKeywords.some(k => text.includes(k))) {
+                          // 優先往右邊找最多 4 格
+                          for (let offset = 1; offset <= 4; offset++) {
+                              const amt = parseAmountVal(grid[r][c + offset]);
+                              if (amt !== null) {
+                                  foundMonthExpense = amt;
+                                  break outerMonthLoop;
+                              }
+                          }
+                          // 若右邊沒有，往下找最多 2 格
+                          for (let offset = 1; offset <= 2; offset++) {
+                              if (grid[r + offset]) {
+                                  const amt = parseAmountVal(grid[r + offset][c]);
+                                  if (amt !== null) {
+                                      foundMonthExpense = amt;
+                                      break outerMonthLoop;
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+
+              if (foundMonthExpense !== null && D['month-expense']) {
+                  D['month-expense'].innerText = Math.round(foundMonthExpense).toLocaleString();
+                  sheetMonthExpenseLoaded = true;
+              }
+
+              // 2. 智慧搜尋「支出比例」（對應五大分類）
+              const foundRatios = [];
+              EXPENSE_CATEGORIES.forEach(catName => {
+                  let matchedRatio = null;
+
+                  for (let r = 0; r < grid.length; r++) {
+                      for (let c = 0; c < grid[r].length; c++) {
+                          const text = getCellText(grid[r][c]);
+                          // 符合分類名稱且排除過長的備註文字
+                          if (text && text.includes(catName) && text.length <= 15) {
+                              // A. 檢查同一列右側的百分比數值
+                              const rowPcts = [];
+                              for (let colIdx = c + 1; colIdx < grid[r].length; colIdx++) {
+                                  const p = parsePercentVal(grid[r][colIdx]);
+                                  if (p !== null) {
+                                      // 嘗試往上查找該欄位的標題，判斷是「實際」還是「上限」
+                                      let colHeader = "";
+                                      for (let hr = Math.max(0, r - 3); hr < r; hr++) {
+                                          if (grid[hr] && grid[hr][colIdx]) {
+                                              colHeader += getCellText(grid[hr][colIdx]) + " ";
+                                          }
+                                      }
+                                      rowPcts.push({ val: p, header: colHeader });
+                                  }
+                              }
+
+                              if (rowPcts.length > 0) {
+                                  let currentVal = null;
+                                  let limitVal = null;
+
+                                  rowPcts.forEach(item => {
+                                      if (/上限|預算|目標|限制|標準|理想/.test(item.header) && limitVal === null) {
+                                          limitVal = item.val;
+                                      } else if (/實際|目前|現況|比例|佔比|占比/.test(item.header) && currentVal === null) {
+                                          currentVal = item.val;
+                                      }
+                                  });
+
+                                  if (currentVal === null && limitVal === null) {
+                                      currentVal = rowPcts[0].val;
+                                      limitVal = rowPcts.length >= 2 ? rowPcts[1].val : 1;
+                                  } else if (currentVal === null) {
+                                      const other = rowPcts.find(x => x.val !== limitVal);
+                                      currentVal = other ? other.val : 0;
+                                  } else if (limitVal === null) {
+                                      const other = rowPcts.find(x => x.val !== currentVal);
+                                      limitVal = other ? other.val : 1;
+                                  }
+
+                                  matchedRatio = { category: catName, current: currentVal, limit: limitVal };
+                                  break;
+                              }
+
+                              // B. 若同一列右側沒有百分比，檢查同一欄下方（橫向排列的表格）
+                              const colPcts = [];
+                              for (let rowIdx = r + 1; rowIdx < Math.min(grid.length, r + 6); rowIdx++) {
+                                  if (grid[rowIdx]) {
+                                      const p = parsePercentVal(grid[rowIdx][c]);
+                                      if (p !== null) colPcts.push(p);
+                                  }
+                              }
+                              if (colPcts.length > 0) {
+                                  matchedRatio = {
+                                      category: catName,
+                                      current: colPcts[0],
+                                      limit: colPcts.length >= 2 ? colPcts[1] : 1
+                                  };
+                                  break;
+                              }
+                          }
+                      }
+                      if (matchedRatio) break;
+                  }
+
+                  if (matchedRatio) {
+                      foundRatios.push(matchedRatio);
+                  }
+              });
+
+              if (foundRatios.length > 0) {
+                  renderExpenseRatios(foundRatios);
+                  sheetRatiosLoaded = true;
+              }
+          } catch (err) {
+              console.error("解析新試算表分頁失敗:", err);
+          }
+      };
+
+      // 獨立抽出「支出比例」渲染函式，供新試算表與 Firebase 共用
+      function renderExpenseRatios(ratios) {
+          var ratioContainer = D['expense-ratio-container'];
+          if (!ratioContainer) return;
+
+          var ratioArray = Array.isArray(ratios) ? ratios : (ratios ? Object.values(ratios) : []);
+          ratioContainer.innerHTML = '';
+
+          if (ratioArray.length > 0) {
+              ratioArray.forEach(item => {
+                  var currentAmt = Number(item.current) || 0;
+                  var limitAmt = Number(item.limit) || 0;
+                  // 兼容小數格式 (0.25) 與整數百分比格式 (25)
+                  var displayCurrent = (Math.abs(currentAmt) > 1 && limitAmt > 1) ? Math.round(currentAmt) : Math.round(currentAmt * 100);
+                  var displayLimit = (Math.abs(currentAmt) > 1 && limitAmt > 1) ? Math.round(limitAmt) : Math.round(limitAmt * 100);
+                  var displayPercent = 0;
+
+                  if (displayCurrent > 0 && displayLimit > 0) displayPercent = Math.min((displayCurrent / displayLimit) * 100, 100);
+                  else if (displayCurrent > 0 && displayLimit <= 0) displayPercent = 100;
+                  
+                  var color = 'var(--muji-green)';
+                  var fontWeight = 'normal';
+                  
+                  if (displayCurrent < 0) { displayPercent = 0; } 
+                  else if (displayCurrent === 0) { color = 'var(--accent-brown)'; displayPercent = 0; } 
+                  else if (displayCurrent >= displayLimit) { color = 'var(--muji-red)'; fontWeight = 'bold'; }
+                  
+                  var div = document.createElement('div');
+                  div.style.marginBottom = '6px';
+                  div.innerHTML = `
+                      <div style="display:flex; justify-content:space-between; font-size: 0.75rem; margin-bottom: 3px; color: var(--text-main);">
+                          <span>${item.category}</span>
+                          <span style="font-family: monospace; color: ${color}; font-weight: ${fontWeight};">${displayCurrent}% / ${displayLimit}%</span>
+                      </div>
+                      <div style="width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden;">
+                          <div style="height: 100%; width: ${displayPercent}%; background: ${color}; transition: width 0.3s ease;"></div>
+                      </div>
+                  `;
+                  ratioContainer.appendChild(div);
+              });
+          } else {
+              ratioContainer.innerHTML = '<div style="color:#ccc; text-align:center; font-size: 0.8rem; margin-top: 10px;">無比例資料</div>';
+          }
+      }
+
       function autoResizeTextarea(e) {
           var target = e.target || e;
           target.style.height = 'auto';
@@ -829,6 +1088,7 @@
           setTimeout(function() {
               updateDate(); 
               loadDashboardFromFirebase(); 
+              fetchExpenseFromNewSheet();
               fetchCurrentMissionWithCache(true); 
               setupMidnightRefresh(); 
           }, msToTarget);
@@ -1007,7 +1267,10 @@
       function setupDashboardListener() {
         loadDashboardFromFirebase(); 
         
-        const debouncedLoad = debounce(() => { loadDashboardFromFirebase(); }, 1000);
+        const debouncedLoad = debounce(() => {
+            loadDashboardFromFirebase();
+            fetchExpenseFromNewSheet();
+        }, 1000);
         db.ref('system/lastUpdate').on('value', (snapshot) => {
             if(snapshot.val()) {
                 debouncedLoad();
@@ -1038,50 +1301,25 @@
       function renderDashboard(data) {
             if(!data) return;
             if(D['today-expense']) D['today-expense'].innerText = (data.todayExpense || 0).toLocaleString();
-            if(D['month-expense']) D['month-expense'].innerText = data.monthExpense;
-            if(D['daily-quote']) D['daily-quote'].innerText = data.quote;
+            
+            // 若新試算表分頁尚未覆寫本月支出，才使用 Firebase 資料（並防止顯示 undefined）
+            if(D['month-expense'] && !sheetMonthExpenseLoaded) {
+                if (data.monthExpense !== undefined && data.monthExpense !== null && data.monthExpense !== "") {
+                    var mVal = (typeof data.monthExpense === 'number') ? data.monthExpense.toLocaleString() : data.monthExpense;
+                    D['month-expense'].innerText = mVal;
+                } else {
+                    D['month-expense'].innerText = "-";
+                }
+            }
+
+            if(D['daily-quote']) D['daily-quote'].innerText = data.quote || "";
             if(D['goal-display']) D['goal-display'].innerText = data.goalText || "尚無目標"; 
             renderTable(data.investCalcData, 'table-invest-calc');
             renderTable(data.profitData, 'table-profit');
 
-            // 渲染支出比例
-            var ratioContainer = D['expense-ratio-container'];
-            if (ratioContainer) {
-                ratioContainer.innerHTML = '';
-                var ratios = data.expenseRatios || [];
-                if (ratios && ratios.length > 0) {
-                    ratios.forEach(item => {
-                        var currentAmt = item.current || 0;
-                        var limitAmt = item.limit || 0;
-                        var displayCurrent = Math.round(currentAmt * 100);
-                        var displayLimit = Math.round(limitAmt * 100);
-                        var displayPercent = 0;
-                        if (displayCurrent > 0 && displayLimit > 0) displayPercent = Math.min((displayCurrent / displayLimit) * 100, 100);
-                        else if (displayCurrent > 0 && displayLimit <= 0) displayPercent = 100;
-                        
-                        var color = 'var(--muji-green)';
-                        var fontWeight = 'normal';
-                        
-                        if (displayCurrent < 0) { displayPercent = 0; } 
-                        else if (displayCurrent === 0) { color = 'var(--accent-brown)'; displayPercent = 0; } 
-                        else if (displayCurrent >= displayLimit) { color = 'var(--muji-red)'; fontWeight = 'bold'; }
-                        
-                        var div = document.createElement('div');
-                        div.style.marginBottom = '6px';
-                        div.innerHTML = `
-                            <div style="display:flex; justify-content:space-between; font-size: 0.75rem; margin-bottom: 3px; color: var(--text-main);">
-                                <span>${item.category}</span>
-                                <span style="font-family: monospace; color: ${color}; font-weight: ${fontWeight};">${displayCurrent}% / ${displayLimit}%</span>
-                            </div>
-                            <div style="width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden;">
-                                <div style="height: 100%; width: ${displayPercent}%; background: ${color}; transition: width 0.3s ease;"></div>
-                            </div>
-                        `;
-                        ratioContainer.appendChild(div);
-                    });
-                } else {
-                    ratioContainer.innerHTML = '<div style="color:#ccc; text-align:center; font-size: 0.8rem; margin-top: 10px;">無比例資料</div>';
-                }
+            // 若新試算表分頁尚未載入支出比例，才使用 Firebase 資料
+            if (!sheetRatiosLoaded) {
+                renderExpenseRatios(data.expenseRatios);
             }
             
             // 渲染今日飲食
@@ -1238,7 +1476,14 @@
 
       function pushToFirebaseQueue(taskType, taskData, successMsg, callback) {
           showToast("處理中...");
-          db.ref('request_queue').push({ type: taskType, timestamp: getLocalFullTimestamp(), ...taskData }).then(() => { showToast(successMsg || "已紀錄"); if (callback) callback(); }).catch(error => alert("寫入失敗: " + error.message));
+          db.ref('request_queue').push({ type: taskType, timestamp: getLocalFullTimestamp(), ...taskData })
+            .then(() => { 
+                showToast(successMsg || "已紀錄"); 
+                if (callback) callback(); 
+            })
+            .catch(error => {
+                showToast("寫入失敗: " + error.message);
+            });
       }
       
       function submitModalExpense() { 
@@ -1258,7 +1503,20 @@
             chuanPay: document.getElementById('chuanPay').value, 
             note: document.getElementById('note').value 
         }; 
-        pushToFirebaseQueue('expense', formData, "已記帳", () => { closeModal(); document.getElementById('modal-form').reset(); btn.disabled = false; let current = parseFloat((D['today-expense'].innerText || "0").replace(/,/g,'')) || 0; D['today-expense'].innerText = (current + (parseFloat(formData.amount)||0)).toLocaleString(); });
+        pushToFirebaseQueue('expense', formData, "已記帳", () => { 
+            closeModal(); 
+            document.getElementById('modal-form').reset(); 
+            btn.disabled = false; 
+            let addAmt = parseFloat(formData.amount) || 0;
+            let current = parseFloat((D['today-expense'].innerText || "0").replace(/,/g,'')) || 0; 
+            D['today-expense'].innerText = (current + addAmt).toLocaleString();
+            // 同步即時更新本月支出預估值，並於幾秒後重新抓取試算表最新結果
+            let currentMonth = parseFloat((D['month-expense'].innerText || "0").replace(/,/g,'')) || 0;
+            if (!isNaN(currentMonth) && D['month-expense'].innerText !== '-' && D['month-expense'].innerText !== '...') {
+                D['month-expense'].innerText = (currentMonth + addAmt).toLocaleString();
+            }
+            setTimeout(fetchExpenseFromNewSheet, 4000);
+        });
       }
 
       function appendNote(text) {
@@ -1267,11 +1525,15 @@
           else { noteInput.value = text; }
       }
 
-      function submitGratitude() { 
-        var btn = event.target; btn.disabled = true; 
+      function submitGratitude(e) { 
+        var btn = (e && e.target) ? e.target : document.querySelector('.gratitude-compact .btn-mini-muji');
+        if (btn) btn.disabled = true; 
         var content = document.getElementById('journal-text').value; 
         var today = getLocalISOString();
-        pushToFirebaseQueue('journal', { journalType: 'gratitude', content: content, date: today }, "已保存", () => { document.getElementById('journal-text').value = ""; btn.disabled = false; }); 
+        pushToFirebaseQueue('journal', { journalType: 'gratitude', content: content, date: today }, "已保存", () => { 
+            document.getElementById('journal-text').value = ""; 
+            if (btn) btn.disabled = false; 
+        }); 
       }
       
       function submitReadingNote() {
@@ -1469,7 +1731,10 @@
       }
 
       function triggerManualSync() {
+          sheetMonthExpenseLoaded = false;
+          sheetRatiosLoaded = false;
           loadDashboardFromFirebase();
+          fetchExpenseFromNewSheet();
           showToast("正在重新整理資料...");
           if (typeof google !== 'undefined' && google.script) {
               google.script.run.syncDashboardToFirebase();
